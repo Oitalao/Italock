@@ -6,6 +6,7 @@
 class AppInfo {
 public:
   static std::string GetVersion();
+  static std::string GetItalockVersion();
   static std::string GetPairingProtocolVersion();
   static std::string GetUnlockProtocolVersion();
 

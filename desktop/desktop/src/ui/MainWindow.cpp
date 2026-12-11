@@ -1,6 +1,9 @@
 #include "MainWindow.h"
 
 #include <QCoreApplication>
+#include <QDesktopServices>
+#include <QPointer>
+#include <QUrl>
 #include <QGuiApplication>
 #include <QSettings>
 #include <QStyleHints>
@@ -17,6 +20,7 @@
 #include "utils/AppInfo.h"
 #include "utils/I18n.h"
 #include "utils/ResourceHelper.h"
+#include "utils/RestClient.h"
 #include "utils/StringUtils.h"
 
 static std::atomic<int> g_BusyCount{0};
@@ -124,6 +128,27 @@ QString MainWindow::GetHostName() {
 
 // Italock: endereco do codigo do programa (GPL). Unico lugar a mudar quando o projeto for para o GitHub.
 static constexpr auto ITALOCK_SOURCE_URL = "https://github.com/Oitalao/Italock";
+
+void MainWindow::CheckUpdate() {
+  QPointer<MainWindow> self(this);
+  std::thread([self]() {
+    auto version = RestClient::NewerItalockVersion();
+    if(version.empty())
+      return;
+    QMetaObject::invokeMethod(QCoreApplication::instance(), [self, version]() {
+      if(self)
+        emit self->updateAvailable(QString::fromStdString(version));
+    }, Qt::QueuedConnection);
+  }).detach();
+}
+
+void MainWindow::OpenUpdate() {
+  QDesktopServices::openUrl(QUrl(QString::fromStdString(RestClient::ItalockDownloadUrl())));
+}
+
+QString MainWindow::GetItalockVersion() {
+  return QString::fromStdString(AppInfo::GetItalockVersion());
+}
 
 QString MainWindow::GetSourceUrl() {
   return QString::fromUtf8(ITALOCK_SOURCE_URL);

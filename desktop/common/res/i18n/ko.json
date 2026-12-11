@@ -443,5 +443,9 @@
   "Abrir o Ítalock": "Ítalock 열기",
   "Travar agora": "지금 잠금",
   "Fechar o ícone": "아이콘 닫기",
-  "Espere terminar o que está em andamento na janela e tente de novo.": "창에서 진행 중인 작업이 끝날 때까지 기다린 후 다시 시도하세요."
+  "Espere terminar o que está em andamento na janela e tente de novo.": "창에서 진행 중인 작업이 끝날 때까지 기다린 후 다시 시도하세요.",
+  "Versão nova do Ítalock: %1. Baixe e instale por cima; os celulares pareados continuam.": "Ítalock 새 버전: %1. 다운로드해 덮어서 설치하세요. 페어링된 휴대폰은 그대로 유지됩니다.",
+  "Baixar": "다운로드",
+  "Baixar a versão nova (%1)": "새 버전 다운로드 (%1)",
+  "Versão nova do Ítalock: %1. Clique aqui para baixar.": "Ítalock 새 버전: %1. 여기를 클릭해 다운로드하세요."
 }

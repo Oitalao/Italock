@@ -443,5 +443,9 @@
   "Abrir o Ítalock": "فتح Ítalock",
   "Travar agora": "القفل الآن",
   "Fechar o ícone": "إغلاق الأيقونة",
-  "Espere terminar o que está em andamento na janela e tente de novo.": "انتظر حتى ينتهي ما يجري في النافذة ثم حاول مرة أخرى."
+  "Espere terminar o que está em andamento na janela e tente de novo.": "انتظر حتى ينتهي ما يجري في النافذة ثم حاول مرة أخرى.",
+  "Versão nova do Ítalock: %1. Baixe e instale por cima; os celulares pareados continuam.": "إصدار جديد من Ítalock: %1. نزّله وثبّته فوق الحالي؛ تبقى الهواتف المقترنة.",
+  "Baixar": "تنزيل",
+  "Baixar a versão nova (%1)": "تنزيل الإصدار الجديد (%1)",
+  "Versão nova do Ítalock: %1. Clique aqui para baixar.": "إصدار جديد من Ítalock: %1. انقر هنا للتنزيل."
 }

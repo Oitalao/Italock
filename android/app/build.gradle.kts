@@ -12,8 +12,8 @@ android {
         applicationId = "br.italo.italock"
         minSdk = 23
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.10.0"
+        versionCode = 16
+        versionName = "1.10.1"
     }
 
     // Chave oficial do Ítalock: fica fora do repositório. Sem ela, o build usa a chave de depuração do Android

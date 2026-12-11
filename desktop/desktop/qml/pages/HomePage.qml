@@ -10,6 +10,7 @@ Item {
     id: page
     property var devices: []
     property bool protectionOn: false
+    property string updateVersion: ""
     readonly property bool multiUser: {
         let users = {};
         for (let d of devices) users[d.user] = true;
@@ -20,7 +21,12 @@ Item {
         protectionOn = MainWindow.IsProtectionOn();
         devices = MainWindow.GetDevices();
     }
-    Component.onCompleted: refresh()
+    Component.onCompleted: { refresh(); MainWindow.CheckUpdate(); }
+    // Versão nova publicada: faixa no topo com o botão de baixar.
+    Connections {
+        target: MainWindow
+        function onUpdateAvailable(version) { page.updateVersion = version }
+    }
     StackView.onActivated: refresh()
     // "Último uso" muda quando o celular trava ou destrava: relê a lista de tempos em tempos com a tela à vista.
     Timer {
@@ -86,6 +92,39 @@ Item {
                 ToolTip.visible: hovered
                 ToolTip.delay: 500
                 onClicked: stack.push("qrc:/ui/pages/SettingsPage.qml")
+            }
+        }
+
+        // Versão nova do Ítalock
+        Rectangle {
+            visible: page.updateVersion !== ""
+            Layout.fillWidth: true
+            Layout.maximumWidth: 760
+            Layout.alignment: Qt.AlignHCenter
+            implicitHeight: updateRow.implicitHeight + 24
+            radius: Theme.radius
+            color: Theme.amberBg
+            border.width: 1
+            border.color: Theme.amberBorder
+            RowLayout {
+                id: updateRow
+                anchors.fill: parent
+                anchors.margins: 12
+                anchors.leftMargin: 16
+                spacing: 12
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("Versão nova do Ítalock: %1. Baixe e instale por cima; os celulares pareados continuam.").arg(page.updateVersion)
+                    color: Theme.amberText
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.smallSize
+                    wrapMode: Text.WordWrap
+                }
+                Btn {
+                    kind: "primary"
+                    text: qsTr("Baixar")
+                    onClicked: MainWindow.OpenUpdate()
+                }
             }
         }
 

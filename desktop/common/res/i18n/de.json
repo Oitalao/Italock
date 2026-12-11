@@ -443,5 +443,9 @@
   "Abrir o Ítalock": "Ítalock öffnen",
   "Travar agora": "Jetzt sperren",
   "Fechar o ícone": "Symbol schließen",
-  "Espere terminar o que está em andamento na janela e tente de novo.": "Warten Sie, bis der laufende Vorgang im Fenster fertig ist, und versuchen Sie es erneut."
+  "Espere terminar o que está em andamento na janela e tente de novo.": "Warten Sie, bis der laufende Vorgang im Fenster fertig ist, und versuchen Sie es erneut.",
+  "Versão nova do Ítalock: %1. Baixe e instale por cima; os celulares pareados continuam.": "Neue Ítalock-Version: %1. Herunterladen und darüber installieren; gekoppelte Handys bleiben erhalten.",
+  "Baixar": "Herunterladen",
+  "Baixar a versão nova (%1)": "Neue Version herunterladen (%1)",
+  "Versão nova do Ítalock: %1. Clique aqui para baixar.": "Neue Ítalock-Version: %1. Zum Herunterladen hier klicken."
 }

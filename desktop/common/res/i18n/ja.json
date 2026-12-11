@@ -443,5 +443,9 @@
   "Abrir o Ítalock": "Ítalock を開く",
   "Travar agora": "今すぐロック",
   "Fechar o ícone": "アイコンを閉じる",
-  "Espere terminar o que está em andamento na janela e tente de novo.": "ウィンドウで実行中の処理が終わるまで待ってから、もう一度お試しください。"
+  "Espere terminar o que está em andamento na janela e tente de novo.": "ウィンドウで実行中の処理が終わるまで待ってから、もう一度お試しください。",
+  "Versão nova do Ítalock: %1. Baixe e instale por cima; os celulares pareados continuam.": "Ítalock の新しいバージョン: %1。ダウンロードして上書きインストールしてください。ペアリング済みのスマートフォンはそのまま使えます。",
+  "Baixar": "ダウンロード",
+  "Baixar a versão nova (%1)": "新しいバージョンをダウンロード (%1)",
+  "Versão nova do Ítalock: %1. Clique aqui para baixar.": "Ítalock の新しいバージョン: %1。クリックしてダウンロード。"
 }

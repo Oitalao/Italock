@@ -20,6 +20,8 @@ public:
   QString GetAppearance();
 signals:
   void appearanceChanged();
+  // Achou versao nova do Italock no GitHub (resposta de CheckUpdate).
+  void updateAvailable(const QString &version);
 public:
   ~MainWindow() override;
 
@@ -28,6 +30,10 @@ public:
   Q_INVOKABLE QString GetLicenseText();
   // Endereço público do código do Ítalock (constante ITALOCK_SOURCE_URL em MainWindow.cpp; vazia até ir para o GitHub).
   Q_INVOKABLE QString GetSourceUrl();
+  // Procura versao nova em segundo plano; se houver, emite updateAvailable. OpenUpdate abre o instalador novo.
+  Q_INVOKABLE void CheckUpdate();
+  Q_INVOKABLE void OpenUpdate();
+  Q_INVOKABLE QString GetItalockVersion();
   Q_INVOKABLE QString GetHostName();
   Q_INVOKABLE bool IsWindows();
   // Desenvolvimento: ITALOCK_PAGINA abre direto numa tela (para conferir o visual).

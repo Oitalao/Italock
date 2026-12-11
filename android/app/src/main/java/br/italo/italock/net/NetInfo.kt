@@ -19,6 +19,25 @@ object NetInfo {
             .distinct()
     }.getOrDefault(emptyList())
 
+    /**
+     * Redes do cabo (ancoragem USB) ligadas neste celular: endereço do celular e tamanho do prefixo. Faz E/S.
+     * O Android sorteia a sub rede da ancoragem a cada vez, então o endereço do PC nelas nunca é o já conhecido.
+     */
+    fun usbTetherLinks(): List<Pair<Inet4Address, Int>> = runCatching {
+        NetworkInterface.getNetworkInterfaces().toList()
+            .filter { it.isUp && !it.isLoopback && isUsbTetherInterface(it.name) }
+            .flatMap { nif ->
+                nif.interfaceAddresses.mapNotNull { ia ->
+                    (ia.address as? Inet4Address)?.let { it to ia.networkPrefixLength.toInt() }
+                }
+            }
+    }.getOrDefault(emptyList())
+
+    fun isUsbTetherInterface(name: String): Boolean {
+        val n = name.lowercase()
+        return n.startsWith("rndis") || n.startsWith("ncm") || n.startsWith("usb")
+    }
+
     /** IP preferido para o campo legado `ipAddress`: rede local privada antes de Tailscale/celular. */
     fun bestLocalIp(): String? {
         val ips = allIpv4()

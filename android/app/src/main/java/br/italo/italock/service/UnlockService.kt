@@ -92,7 +92,16 @@ class UnlockService : Service() {
         listenTcp()
         listenBluetooth()
         watchTailscale()
+        mainHandler.postDelayed(updateCheck, 60_000)
         alive = true
+    }
+
+    /** Versão nova no GitHub: confere 1 min depois de ligar e a cada 12 h (a consulta em si já respeita as 12 h). */
+    private val updateCheck: Runnable = Runnable {
+        thread(name = "update", isDaemon = true) {
+            runCatching { br.italo.italock.update.UpdateChecker.checkAndNotify(this, CHANNEL_PROMPT, BRAND_BLUE) }
+        }
+        mainHandler.postDelayed(updateCheck, 12 * 60 * 60 * 1000L)
     }
 
     private var vpnCallback: android.net.ConnectivityManager.NetworkCallback? = null
@@ -172,6 +181,7 @@ class UnlockService : Service() {
         multicastLock?.release()
         prefs.unregisterListener(prefListener)
         mainHandler.removeCallbacks(tailscaleCheck)
+        mainHandler.removeCallbacks(updateCheck)
         vpnCallback?.let { cb -> runCatching { getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(cb) } }
         btStateReceiver?.let { runCatching { unregisterReceiver(it) } }
         super.onDestroy()

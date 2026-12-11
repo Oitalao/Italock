@@ -443,5 +443,9 @@
   "Abrir o Ítalock": "Ítalock खोलें",
   "Travar agora": "अभी लॉक करें",
   "Fechar o ícone": "आइकन बंद करें",
-  "Espere terminar o que está em andamento na janela e tente de novo.": "विंडो में चल रहा काम पूरा होने तक रुकें और फिर से कोशिश करें।"
+  "Espere terminar o que está em andamento na janela e tente de novo.": "विंडो में चल रहा काम पूरा होने तक रुकें और फिर से कोशिश करें।",
+  "Versão nova do Ítalock: %1. Baixe e instale por cima; os celulares pareados continuam.": "Ítalock का नया संस्करण: %1. इसे डाउनलोड करके ऊपर से इंस्टॉल करें; जोड़े गए फ़ोन बने रहेंगे।",
+  "Baixar": "डाउनलोड करें",
+  "Baixar a versão nova (%1)": "नया संस्करण डाउनलोड करें (%1)",
+  "Versão nova do Ítalock: %1. Clique aqui para baixar.": "Ítalock का नया संस्करण: %1. डाउनलोड के लिए यहाँ क्लिक करें।"
 }

@@ -232,4 +232,7 @@
     <!-- Idioma -->
     <string name="settings_language">Idioma</string>
     <string name="language_system">Automático (idioma do sistema)</string>
+    <string name="update_available_title">Versão nova do Ítalock: %1$s</string>
+    <string name="update_available_text">Toque para baixar e instalar.</string>
+    <string name="update_download">Baixar</string>
 </resources>

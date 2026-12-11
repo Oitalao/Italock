@@ -51,6 +51,11 @@
 #include <shellapi.h>
 #include <wtsapi32.h>
 #include <ws2tcpip.h>
+#include <iphlpapi.h>
+#include <netioapi.h>
+#include <netlistmgr.h>
+#include <objbase.h>
+#include <cwctype>
 #else
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -756,6 +761,144 @@ static void ProximityThread() {
 }
 #endif
 
+#ifdef _WIN32
+// Cabo USB (ancoragem do celular). Problema achado em 11/12/2026 no tablet: o Windows poe a rede do cabo como Publica,
+// e as regras do firewall do Italock so valem em rede Particular, entao o celular nao conseguia responder pelo cabo
+// (timeout); e a placa do cabo ganhava prioridade sobre o Wi-Fi, o PC ia buscar internet no celular e, sem internet
+// nele, ficava sem. Aqui o agente marca essas redes como Particulares (a rede do cabo e so o PC e o celular) e poe a
+// placa atras das outras (metrica alta: so vira a saida para a internet se for a unica). So com "rede local" ligada.
+constexpr ULONG TETHER_METRIC = 500;
+constexpr int TETHER_MAX_TRIES = 40; // ~2 min esperando o Windows identificar a rede nova
+
+static bool IsUsbTetherAdapter(const IP_ADAPTER_ADDRESSES *a) {
+  if(a->IfType != IF_TYPE_ETHERNET_CSMACD || a->OperStatus != IfOperStatusUp || a->Description == nullptr)
+    return false;
+  std::wstring d = a->Description;
+  std::transform(d.begin(), d.end(), d.begin(), [](wchar_t c) { return static_cast<wchar_t>(towlower(c)); });
+  return d.find(L"remote ndis") != std::wstring::npos || d.find(L"rndis") != std::wstring::npos ||
+         d.find(L"usbncm") != std::wstring::npos || d.find(L"apple mobile device ethernet") != std::wstring::npos;
+}
+
+static void LowerTetherPriority(const NET_LUID &luid, const std::string &name) {
+  for(ADDRESS_FAMILY family : {static_cast<ADDRESS_FAMILY>(AF_INET), static_cast<ADDRESS_FAMILY>(AF_INET6)}) {
+    MIB_IPINTERFACE_ROW row{};
+    InitializeIpInterfaceEntry(&row);
+    row.Family = family;
+    row.InterfaceLuid = luid;
+    if(GetIpInterfaceEntry(&row) != NO_ERROR)
+      continue;
+    if(!row.UseAutomaticMetric && row.Metric >= TETHER_METRIC)
+      continue;
+    row.UseAutomaticMetric = FALSE;
+    row.Metric = TETHER_METRIC;
+    if(family == AF_INET)
+      row.SitePrefixLength = 0; // exigido pelo SetIpInterfaceEntry em IPv4
+    auto rc = SetIpInterfaceEntry(&row);
+    if(rc == NO_ERROR)
+      spdlog::info("Cabo USB ({}): placa posta atras das outras redes ({}).", name, family == AF_INET ? "IPv4" : "IPv6");
+    else
+      spdlog::warn("Cabo USB ({}): nao consegui mudar a prioridade da placa (codigo {}).", name, rc);
+  }
+}
+
+// 1 = rede ja Particular (ou acabou de virar), 0 = o Windows ainda nao listou a rede dessa placa, -1 = erro.
+static int MakeTetherNetworkPrivate(const char *adapterName, const std::string &name) {
+  std::wstring wide(adapterName, adapterName + strlen(adapterName));
+  GUID want{};
+  if(FAILED(CLSIDFromString(wide.c_str(), &want)))
+    return -1;
+  INetworkListManager *nlm = nullptr;
+  if(FAILED(CoCreateInstance(CLSID_NetworkListManager, nullptr, CLSCTX_ALL, IID_INetworkListManager, reinterpret_cast<void **>(&nlm))))
+    return -1;
+  int result = 0;
+  IEnumNetworkConnections *conns = nullptr;
+  if(SUCCEEDED(nlm->GetNetworkConnections(&conns)) && conns) {
+    INetworkConnection *conn = nullptr;
+    ULONG got = 0;
+    while(result == 0 && conns->Next(1, &conn, &got) == S_OK && got == 1) {
+      GUID id{};
+      INetwork *net = nullptr;
+      if(SUCCEEDED(conn->GetAdapterId(&id)) && IsEqualGUID(id, want) && SUCCEEDED(conn->GetNetwork(&net)) && net) {
+        NLM_NETWORK_CATEGORY category{};
+        if(FAILED(net->GetCategory(&category))) {
+          result = -1;
+        } else if(category != NLM_NETWORK_CATEGORY_PUBLIC) {
+          result = 1;
+        } else {
+          auto hr = net->SetCategory(NLM_NETWORK_CATEGORY_PRIVATE);
+          if(SUCCEEDED(hr)) {
+            spdlog::info("Cabo USB ({}): rede marcada como Particular (o celular ja alcanca o Italock por ela).", name);
+            result = 1;
+          } else {
+            spdlog::warn("Cabo USB ({}): o Windows recusou marcar a rede como Particular (0x{:08X}).", name, static_cast<uint32_t>(hr));
+            result = -1;
+          }
+        }
+        net->Release();
+      }
+      conn->Release();
+    }
+    conns->Release();
+  }
+  nlm->Release();
+  return result;
+}
+
+static void UsbTetherThread() {
+  CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+  std::map<std::string, int> tries{}; // placa do cabo -> tentativas; -1 = resolvida enquanto estiver ligada
+  while(true) {
+    bool retrySoon = false;
+    try {
+      AppSettings::InvalidateCache();
+      if(AppSettings::Get().allowLan) {
+        ULONG size = 32 * 1024;
+        std::vector<uint8_t> buf(size);
+        auto flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+        auto rc = GetAdaptersAddresses(AF_UNSPEC, flags, nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES *>(buf.data()), &size);
+        if(rc == ERROR_BUFFER_OVERFLOW) {
+          buf.resize(size);
+          rc = GetAdaptersAddresses(AF_UNSPEC, flags, nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES *>(buf.data()), &size);
+        }
+        std::map<std::string, int> seen{};
+        if(rc == NO_ERROR) {
+          for(auto *a = reinterpret_cast<IP_ADAPTER_ADDRESSES *>(buf.data()); a; a = a->Next) {
+            if(!IsUsbTetherAdapter(a))
+              continue;
+            std::string key = a->AdapterName;
+            int state = tries.count(key) ? tries[key] : 0;
+            if(state < 0 || state >= TETHER_MAX_TRIES) {
+              seen[key] = state;
+              continue;
+            }
+            auto name = StringUtils::FromWideString(a->FriendlyName ? a->FriendlyName : L"");
+            if(state == 0)
+              LowerTetherPriority(a->Luid, name);
+            auto ok = MakeTetherNetworkPrivate(a->AdapterName, name);
+            if(ok == 1) {
+              seen[key] = -1;
+            } else {
+              seen[key] = state + 1;
+              retrySoon = true;
+              if(state + 1 == TETHER_MAX_TRIES)
+                spdlog::warn("Cabo USB ({}): desisti de marcar a rede como Particular.", name);
+            }
+          }
+        }
+        tries = seen; // placa que sumiu (cabo tirado) volta do zero quando aparecer de novo
+      }
+    } catch(const std::exception &ex) {
+      spdlog::error("Cabo USB: {}", ex.what());
+    }
+    if(retrySoon) {
+      std::this_thread::sleep_for(std::chrono::seconds(3));
+      continue;
+    }
+    NotifyAddrChange(nullptr, nullptr); // bloqueia ate algum endereco de rede mudar (cabo ligado ou tirado)
+  }
+}
+#endif
+
 // Responde BUSY sem gastar thread nem PBKDF2: descarta o que o celular ja mandou (fechar com dados nao lidos vira RST
 // e o celular nao leria a resposta), escreve e fecha.
 static void RejectBusy(SOCKET client) {
@@ -811,6 +954,8 @@ int main() {
   WSADATA wsa{};
   if(WSAStartup(MAKEWORD(2, 2), &wsa) != 0)
     return 1;
+  if(IsServiceSession()) // so o agente de SYSTEM tem permissao para mexer na rede
+    std::thread(UsbTetherThread).detach();
 #else
   std::thread(ProximityThread).detach();
 #endif

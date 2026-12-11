@@ -169,4 +169,7 @@
     <string name="main_pair_cancelled_default">已取消确认。</string>
     <string name="settings_language">语言</string>
     <string name="language_system">自动（系统语言）</string>
+    <string name="update_available_title">Ítalock 新版本：%1$s</string>
+    <string name="update_available_text">点按即可下载并安装。</string>
+    <string name="update_download">下载</string>
 </resources>

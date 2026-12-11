@@ -84,6 +84,8 @@ class HomeState(
     val needsRepair: (PairedPc) -> Boolean,
     val notificationsMissing: Boolean,
     val settingsAttention: Boolean,
+    /** Versão nova do Ítalock publicada (null = está em dia ou não deu para saber). */
+    val updateVersion: String? = null,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,6 +100,7 @@ fun HomeScreen(
     onFixNotifications: () -> Unit,
     /** "Travar todos" (só aparece com mais de um computador). */
     onLockAll: (() -> Unit)? = null,
+    onUpdate: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -126,11 +129,17 @@ fun HomeScreen(
             )
         },
     ) { pad ->
+        val update = state.updateVersion
         if (state.pcs.isEmpty()) {
             EmptyState(Modifier.padding(pad), state.notificationsMissing, onFixNotifications, onPair)
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
+            if (update != null) item(key = "update") {
+                Panel(Modifier.padding(bottom = 12.dp)) {
+                    FixRow(stringResource(R.string.update_available_title, update), stringResource(R.string.update_download), onUpdate)
+                }
+            }
             if (state.notificationsMissing) item(key = "notif") {
                 Panel(Modifier.padding(bottom = 12.dp)) {
                     FixRow(stringResource(R.string.home_notifications_off), stringResource(R.string.common_allow), onFixNotifications)

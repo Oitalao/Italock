@@ -187,4 +187,7 @@
 
     <string name="settings_language">भाषा</string>
     <string name="language_system">अपने-आप (सिस्टम की भाषा)</string>
+    <string name="update_available_title">Ítalock का नया संस्करण: %1$s</string>
+    <string name="update_available_text">डाउनलोड और इंस्टॉल करने के लिए टैप करें।</string>
+    <string name="update_download">डाउनलोड करें</string>
 </resources>

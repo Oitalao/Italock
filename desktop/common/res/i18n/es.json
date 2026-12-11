@@ -443,5 +443,9 @@
   "Abrir o Ítalock": "Abrir Ítalock",
   "Travar agora": "Bloquear ahora",
   "Fechar o ícone": "Cerrar el icono",
-  "Espere terminar o que está em andamento na janela e tente de novo.": "Espera a que termine lo que está en curso en la ventana e inténtalo de nuevo."
+  "Espere terminar o que está em andamento na janela e tente de novo.": "Espera a que termine lo que está en curso en la ventana e inténtalo de nuevo.",
+  "Versão nova do Ítalock: %1. Baixe e instale por cima; os celulares pareados continuam.": "Nueva versión de Ítalock: %1. Descárgala e instálala encima; los celulares vinculados se mantienen.",
+  "Baixar": "Descargar",
+  "Baixar a versão nova (%1)": "Descargar la nueva versión (%1)",
+  "Versão nova do Ítalock: %1. Clique aqui para baixar.": "Nueva versión de Ítalock: %1. Haz clic aquí para descargarla."
 }

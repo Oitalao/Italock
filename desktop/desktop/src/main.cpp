@@ -55,6 +55,9 @@
 
 #include "installer/ServiceInstaller.h"
 #include "storage/AppSettings.h"
+#include "utils/RestClient.h"
+#include <QDesktopServices>
+#include <QUrl>
 
 #pragma comment(lib, "winmm.lib")
 
@@ -647,6 +650,44 @@ int main(int argc, char *argv[]) {
       showWindow();
   });
   tray.show();
+
+  // Versao nova do Italock (GitHub): confere 1 min depois de abrir e a cada 12 h. Achou: aviso na bandeja (uma vez por
+  // versao enquanto o icone estiver aberto; o PC reinicia todo dia, entao volta a avisar) e item no menu para baixar.
+  auto updateAction = new QAction(&menu);
+  updateAction->setVisible(false);
+  menu.insertAction(openAction, updateAction);
+  auto openDownload = []() { QDesktopServices::openUrl(QUrl(QString::fromStdString(RestClient::ItalockDownloadUrl()))); };
+  QObject::connect(updateAction, &QAction::triggered, &app, openDownload);
+  bool updateMessageShown = false; // o balao clicado e o da versao nova (os outros avisos nao abrem nada)
+  QString notifiedVersion{};
+  QObject::connect(&tray, &QSystemTrayIcon::messageClicked, &app, [&updateMessageShown, openDownload]() {
+    if(updateMessageShown)
+      openDownload();
+  });
+  QTimer updateTimer{};
+  auto runUpdateCheck = [&]() {
+    std::thread([&]() {
+      auto version = QString::fromStdString(RestClient::NewerItalockVersion());
+      if(version.isEmpty() || !QCoreApplication::instance())
+        return;
+      QMetaObject::invokeMethod(&tray, [&, version]() {
+        updateAction->setText(Tr("Baixar a versão nova (%1)").replace("%1", version));
+        updateAction->setVisible(true);
+        if(notifiedVersion == version)
+          return;
+        notifiedVersion = version;
+        updateMessageShown = true;
+        tray.showMessage("Ítalock", Tr("Versão nova do Ítalock: %1. Clique aqui para baixar.").replace("%1", version),
+                         QSystemTrayIcon::Information, 10000);
+        QTimer::singleShot(15000, &tray, [&updateMessageShown]() { updateMessageShown = false; });
+      }, Qt::QueuedConnection);
+    }).detach();
+  };
+  QTimer::singleShot(60000, &tray, runUpdateCheck);
+  updateTimer.setInterval(12 * 60 * 60 * 1000);
+  QObject::connect(&updateTimer, &QTimer::timeout, &app, runUpdateCheck);
+  updateTimer.start();
+
   // Janela aberta neste mesmo processo mudou o atalho: vale na hora.
   MainWindow::SetPrefChangedHandler([&trayController](const QString &key) {
     if(key.startsWith("atalho") && key != "atalhoErro")

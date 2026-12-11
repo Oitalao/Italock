@@ -187,4 +187,7 @@
     <string name="main_pair_cancelled_default">Подтверждение отменено.</string>
     <string name="settings_language">Язык</string>
     <string name="language_system">Автоматически (язык системы)</string>
+    <string name="update_available_title">Новая версия Ítalock: %1$s</string>
+    <string name="update_available_text">Нажмите, чтобы скачать и установить.</string>
+    <string name="update_download">Скачать</string>
 </resources>

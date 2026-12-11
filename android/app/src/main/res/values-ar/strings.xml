@@ -211,4 +211,7 @@
 
     <string name="settings_language">اللغة</string>
     <string name="language_system">تلقائي (لغة النظام)</string>
+    <string name="update_available_title">إصدار جديد من Ítalock: %1$s</string>
+    <string name="update_available_text">المس للتنزيل والتثبيت.</string>
+    <string name="update_download">تنزيل</string>
 </resources>

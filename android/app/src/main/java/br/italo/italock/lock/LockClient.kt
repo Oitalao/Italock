@@ -172,7 +172,8 @@ object LockClient {
         pc: PairedPc, hosts: List<String>, action: String,
         connectTimeoutMs: Int = 3000, readTimeoutMs: Int = 8000,
     ): Reply {
-        val targets = hosts.distinct().filter { it.isNotBlank() }
+        val cable = if (pc.allowLan) cableHosts(pc.lockPort) else emptyList()
+        val targets = (hosts + cable).distinct().filter { it.isNotBlank() }
         if (targets.isEmpty()) return Reply(null, "", false, NO_PATH)
         val winner = AtomicReference<String?>(null)
         val result = AtomicReference<Reply?>(null)
@@ -207,6 +208,44 @@ object LockClient {
             }
         }
         done.await(20, TimeUnit.SECONDS)
-        return result.get() ?: Reply(null, "", false, lastError.get())
+        val final = result.get()
+        if (final == null) cable.forEach { ip -> cableHost.values.remove(ip) } // PC trocou de endereço: procura de novo
+        return final ?: Reply(null, "", false, lastError.get())
+    }
+
+    /** Endereço do PC achado em cada rede do cabo ("rede/prefixo" → IP), para não procurar de novo a cada pedido. */
+    private val cableHost = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * Cabo USB (ancoragem): o PC ganha um endereço novo a cada vez que o cabo é ligado, e o app só conhecia os de antes
+     * (o do Wi-Fi), então "Destravar" pelo cabo não chegava ao PC. Aqui procura, na rede do cabo (só o PC e o celular),
+     * quem atende na porta do agente. Quem atender ainda tem de provar a chave do pareamento na resposta.
+     */
+    private fun cableHosts(port: Int): List<String> {
+        val out = mutableListOf<String>()
+        for ((addr, prefix) in NetInfo.usbTetherLinks()) {
+            if (prefix !in 24..30) continue // a ancoragem do Android usa /24; rede maior não se varre
+            val me = java.nio.ByteBuffer.wrap(addr.address).int
+            val mask = -1 shl (32 - prefix)
+            val net = me and mask
+            val key = "$net/$prefix"
+            cableHost[key]?.let { out += it; continue }
+            val size = 1 shl (32 - prefix)
+            val candidates = (1 until size - 1).map { net + it }.filter { it != me }.map { n ->
+                "${(n ushr 24) and 255}.${(n ushr 16) and 255}.${(n ushr 8) and 255}.${n and 255}"
+            }
+            val found = AtomicReference<String?>(null)
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(64)
+            for (ip in candidates) pool.execute {
+                if (found.get() != null) return@execute
+                runCatching { Socket().use { s -> s.connect(InetSocketAddress(ip, port), 400); found.compareAndSet(null, ip) } }
+            }
+            pool.shutdown()
+            val deadline = System.currentTimeMillis() + 5000
+            while (found.get() == null && !pool.isTerminated && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            pool.shutdownNow()
+            found.get()?.let { cableHost[key] = it; out += it }
+        }
+        return out
     }
 }

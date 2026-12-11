@@ -199,4 +199,7 @@
 
     <string name="settings_language">Język</string>
     <string name="language_system">Automatycznie (język systemu)</string>
+    <string name="update_available_title">Nowa wersja Ítalock: %1$s</string>
+    <string name="update_available_text">Dotknij, aby pobrać i zainstalować.</string>
+    <string name="update_download">Pobierz</string>
 </resources>

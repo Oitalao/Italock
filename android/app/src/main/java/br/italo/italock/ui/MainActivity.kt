@@ -126,6 +126,7 @@ class MainActivity : FragmentActivity() {
     private var tileDeviceId by mutableStateOf("")
     private var keyResetAt by mutableStateOf(0L)
     private var resumeTick by mutableIntStateOf(0)
+    private var updateVersion by mutableStateOf<String?>(null)
     private var openTileChooser by mutableStateOf(false)
     /** A lista já foi lida do disco pelo menos uma vez. */
     private var loaded by mutableStateOf(false)
@@ -211,6 +212,12 @@ class MainActivity : FragmentActivity() {
         // Com o app na tela o sistema não limita as chamadas: bom momento para conferir os atalhos do ícone.
         lifecycleScope.launch(Dispatchers.IO) { AppShortcuts.sync(this@MainActivity, store.all()) }
         resumeTick++
+        // Versão nova no GitHub (a consulta de verdade acontece no máximo a cada 12 h).
+        updateVersion = br.italo.italock.update.UpdateChecker.knownNewer(this)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val v = br.italo.italock.update.UpdateChecker.check(this@MainActivity)
+            launch(Dispatchers.Main) { updateVersion = v }
+        }
         // Bluetooth liberado fora do app (ajustes): acorda a thread do serviço.
         val bt = bluetoothGranted()
         if (bt && !hadBluetoothPermission) UnlockService.permissionsChanged(this)
@@ -341,7 +348,8 @@ class MainActivity : FragmentActivity() {
         when (route) {
             Route.Home -> HomeScreen(
                 state = HomeState(pcs, statuses, busy, { it.pairedAt < keyResetAt },
-                    notificationsMissing = Missing.NOTIFICATIONS in missing, settingsAttention = missing.isNotEmpty()),
+                    notificationsMissing = Missing.NOTIFICATIONS in missing, settingsAttention = missing.isNotEmpty(),
+                    updateVersion = updateVersion),
                 snackbar = snackbar,
                 onOpen = { go(Route.Details(it.deviceId)) },
                 onAction = ::act,
@@ -349,6 +357,7 @@ class MainActivity : FragmentActivity() {
                 onSettings = { go(Route.Settings) },
                 onFixNotifications = { fix(Missing.NOTIFICATIONS) },
                 onLockAll = if (pcs.size > 1) ({ lockAll() }) else null,
+                onUpdate = { runCatching { startActivity(br.italo.italock.update.UpdateChecker.downloadIntent()) } },
             )
             is Route.Details -> {
                 val index = pcs.indexOfFirst { it.deviceId.equals(route.deviceId, true) }

@@ -443,5 +443,9 @@
   "Abrir o Ítalock": "Open Ítalock",
   "Travar agora": "Lock now",
   "Fechar o ícone": "Close the icon",
-  "Espere terminar o que está em andamento na janela e tente de novo.": "Wait for what is running in the window to finish and try again."
+  "Espere terminar o que está em andamento na janela e tente de novo.": "Wait for what is running in the window to finish and try again.",
+  "Versão nova do Ítalock: %1. Baixe e instale por cima; os celulares pareados continuam.": "New Ítalock version: %1. Download and install it over the current one; paired phones stay.",
+  "Baixar": "Download",
+  "Baixar a versão nova (%1)": "Download the new version (%1)",
+  "Versão nova do Ítalock: %1. Clique aqui para baixar.": "New Ítalock version: %1. Click here to download."
 }
